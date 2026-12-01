@@ -1,0 +1,89 @@
+{
+  "entities": {
+    "Consultation": {
+      "title": "Consultation",
+      "description": "Un registro anónimo de consulta y sentencia emitido por el Oráculo asociado a un código de sesión sin recopilar datos personales.",
+      "type": "object",
+      "properties": {
+        "sessionId": {
+          "type": "string",
+          "description": "Código anónimo de sesión del terminal (ej. ORAC-7F3A-9K2B-4M8Q).",
+          "minLength": 8,
+          "maxLength": 40,
+          "pattern": "^[A-Za-z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Nombre o alias del consultante.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "question": {
+          "type": "string",
+          "description": "Pregunta formulada al Oráculo.",
+          "minLength": 1,
+          "maxLength": 250
+        },
+        "cruelty": {
+          "type": "string",
+          "description": "Nivel de crueldad seleccionado.",
+          "enum": ["LEVE", "MORDAZ", "DEVASTADOR"],
+          "minLength": 4,
+          "maxLength": 12
+        },
+        "headline": {
+          "type": "string",
+          "description": "Titular lapidario en mayúsculas.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "verdict": {
+          "type": "string",
+          "description": "Respuesta ácida completa emitida por el Oráculo.",
+          "minLength": 1,
+          "maxLength": 600
+        },
+        "shortSummary": {
+          "type": "string",
+          "description": "Resumen corto de una oración para el historial.",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "regCode": {
+          "type": "string",
+          "description": "Código de registro cyberpunk (ej. 0842-A).",
+          "minLength": 4,
+          "maxLength": 16
+        },
+        "timestampDisplay": {
+          "type": "string",
+          "description": "Fecha y hora en formato cyberpunk (ej. 2084.11.04 - 03:41).",
+          "minLength": 4,
+          "maxLength": 32
+        },
+        "createdAtMs": {
+          "type": "number",
+          "description": "Timestamp numérico en milisegundos para ordenamiento."
+        }
+      },
+      "required": [
+        "sessionId",
+        "name",
+        "question",
+        "cruelty",
+        "headline",
+        "verdict",
+        "shortSummary",
+        "regCode",
+        "timestampDisplay",
+        "createdAtMs"
+      ]
+    }
+  },
+  "firestore": {
+    "/sessions/{sessionId}/consultations/{consultationId}": {
+      "schema": "Consultation",
+      "description": "Subcolección de consultas históricas asociadas a un código anónimo de sesión sin recopilar correos ni PII."
+    }
+  }
+}

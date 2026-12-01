@@ -1,0 +1,6 @@
+{
+  "name": "ORÁCULO // CYBER_SYS",
+  "description": "Plataforma cyberpunk post-apocalíptica de consultas existenciales y técnicas con niveles de crueldad impulsada por Gemini AI y Cloud Firestore.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

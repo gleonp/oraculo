@@ -1,0 +1,365 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-display: 'Cinzel Decorative', serif;
+    --font-mono: 'JetBrains Mono', monospace;
+    --font-sans: 'Plus Jakarta Sans', sans-serif;
+    --bg-abyss: #030206;
+    --bg-violet: #090412;
+    --neon-purple: #a21caf;
+    --neon-violet: #7e22ce;
+    --neon-cyan: #06b6d4;
+    --horror-crimson: #f43f5e;
+    --gold-bright: #fde047;
+    --gold-amber: #f59e0b;
+    --gold-rust: #78350f;
+  }
+
+  body {
+    font-family: var(--font-mono);
+    background-color: var(--bg-abyss);
+    color: #ede4f7;
+    overflow-x: hidden;
+  }
+}
+
+.font-oracle {
+  font-family: 'Cinzel Decorative', serif;
+}
+
+.font-cyber {
+  font-family: 'JetBrains Mono', monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Capas de textura post-apocalíptica más oscuras y rejilla táctica corroída */
+.tactical-grid {
+  background-size: 56px 56px;
+  background-image: 
+    linear-gradient(to right, rgba(245, 158, 11, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(168, 85, 247, 0.035) 1px, transparent 1px);
+}
+
+.tactical-subgrid {
+  background-size: 14px 14px;
+  background-image: 
+    linear-gradient(to right, rgba(255, 255, 255, 0.01) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.01) 1px, transparent 1px);
+}
+
+/* Viñeta industrial más opresiva con óxido, abismo negro y subtono carmesí */
+.rust-vignette {
+  background: 
+    radial-gradient(circle at 26% 50%, rgba(134, 25, 143, 0.14) 0%, rgba(10, 4, 18, 0.78) 42%, rgba(2, 1, 5, 0.99) 92%),
+    radial-gradient(circle at 0% 0%, rgba(127, 29, 29, 0.24) 0%, transparent 34%),
+    radial-gradient(circle at 100% 100%, rgba(88, 28, 135, 0.16) 0%, transparent 38%),
+    radial-gradient(circle at 0% 100%, rgba(120, 53, 15, 0.22) 0%, transparent 32%);
+}
+
+/* Scanlines más marcados estilo monitor CRT dañado */
+.scanlines::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent 2px,
+    rgba(0, 0, 0, 0.34) 3px,
+    rgba(0, 0, 0, 0.34) 4px
+  );
+  pointer-events: none;
+  z-index: 40;
+  opacity: 0.55;
+}
+
+/* Grano analógico sutil de cámara de vigilancia / VHS */
+.crt-noise {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 0);
+  background-size: 3px 3px;
+  opacity: 0.22;
+  animation: noise-shift 0.28s steps(3) infinite;
+}
+
+@keyframes noise-shift {
+  0% { transform: translate(0, 0); }
+  33% { transform: translate(-1px, 1px); }
+  66% { transform: translate(1px, -1px); }
+  100% { transform: translate(0, 0); }
+}
+
+/* Barrido de interferencia VHS que cruza lentamente la pantalla */
+.vhs-sweep {
+  background: linear-gradient(
+    to bottom,
+    transparent 0%,
+    rgba(6, 182, 212, 0.03) 35%,
+    rgba(244, 63, 94, 0.065) 50%,
+    rgba(253, 224, 71, 0.035) 65%,
+    transparent 100%
+  );
+  height: 110px;
+  animation: vhs-track 9s linear infinite;
+}
+
+@keyframes vhs-track {
+  0% { transform: translateY(-140px); opacity: 0.4; }
+  45% { opacity: 0.8; }
+  48% { opacity: 0.2; }
+  50% { opacity: 0.9; }
+  100% { transform: translateY(105vh); opacity: 0.35; }
+}
+
+/* Texto con Glitch Analógico RGB intermitente (calma 90%, rasgado corto y preciso) */
+.glitch-text {
+  position: relative;
+  display: inline-block;
+}
+
+.glitch-text::before,
+.glitch-text::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.glitch-text::before {
+  color: #06b6d4;
+  text-shadow: -2px 0 rgba(6, 182, 212, 0.85);
+  animation: glitch-slice-cyan 6.5s infinite;
+}
+
+.glitch-text::after {
+  color: #f43f5e;
+  text-shadow: 2px 0 rgba(244, 63, 94, 0.9);
+  animation: glitch-slice-red 6.5s infinite;
+}
+
+@keyframes glitch-slice-cyan {
+  0%, 91%, 100% {
+    opacity: 0;
+    transform: translate(0, 0);
+    clip-path: inset(0 0 100% 0);
+  }
+  92% {
+    opacity: 0.85;
+    transform: translate(-3px, -1px);
+    clip-path: inset(12% 0 58% 0);
+  }
+  93.5% {
+    opacity: 0.9;
+    transform: translate(3px, 1px);
+    clip-path: inset(62% 0 14% 0);
+  }
+  95% {
+    opacity: 0.7;
+    transform: translate(-2px, 0);
+    clip-path: inset(30% 0 42% 0);
+  }
+  96.5% {
+    opacity: 0;
+    transform: translate(0, 0);
+  }
+}
+
+@keyframes glitch-slice-red {
+  0%, 91%, 100% {
+    opacity: 0;
+    transform: translate(0, 0);
+    clip-path: inset(100% 0 0 0);
+  }
+  92.5% {
+    opacity: 0.85;
+    transform: translate(3px, 1px);
+    clip-path: inset(52% 0 22% 0);
+  }
+  94% {
+    opacity: 0.9;
+    transform: translate(-4px, -1px);
+    clip-path: inset(8% 0 70% 0);
+  }
+  95.5% {
+    opacity: 0.75;
+    transform: translate(2px, 0);
+    clip-path: inset(72% 0 6% 0);
+  }
+  97% {
+    opacity: 0;
+    transform: translate(0, 0);
+  }
+}
+
+/* Parpadeo sutil de energía inestable en bordes de tarjetas */
+@keyframes power-flicker {
+  0%, 94%, 100% { opacity: 1; }
+  95% { opacity: 0.92; }
+  96% { opacity: 1; }
+  97.5% { opacity: 0.86; }
+  98.5% { opacity: 1; }
+}
+
+/* Contenedor 3D del Monolito del Ojo */
+.eye-stage-3d {
+  perspective: 1200px;
+  transform-style: preserve-3d;
+}
+
+.eye-monolith-3d {
+  transform-style: preserve-3d;
+  will-change: transform, filter;
+  filter: drop-shadow(0 0 32px rgba(159, 18, 57, 0.35)) drop-shadow(0 0 85px rgba(0, 0, 0, 0.98));
+}
+
+/* Animaciones de anillos internos del ojo */
+@keyframes spin-slow {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+@keyframes spin-reverse {
+  from { transform: rotate(360deg); }
+  to { transform: rotate(0deg); }
+}
+
+.ring-cw {
+  transform-origin: 300px 300px;
+  animation: spin-slow 48s linear infinite;
+}
+.ring-ccw {
+  transform-origin: 300px 300px;
+  animation: spin-reverse 32s linear infinite;
+}
+.ring-fast-cw {
+  transform-origin: 300px 300px;
+  animation: spin-slow 18s linear infinite;
+}
+
+/* Efecto de aberración cromática cuando el oráculo desata su pulso */
+.oracle-shockwave {
+  animation: shock-glitch 0.65s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+@keyframes shock-glitch {
+  0% { filter: none; transform: scale(1); }
+  12% { filter: contrast(1.55) saturate(1.25) drop-shadow(-7px 0 0 #06b6d4) drop-shadow(7px 0 0 #f43f5e); transform: scale(1.014) translate(-4px, 2px) skewX(-1deg); }
+  26% { filter: hue-rotate(-35deg) contrast(1.38) drop-shadow(5px -2px 0 #fde047); transform: scale(0.994) translate(4px, -2px) skewX(1deg); }
+  44% { filter: contrast(1.25) brightness(0.85) drop-shadow(-3px 0 0 #f43f5e); transform: scale(1.004) translate(-2px, 0); }
+  100% { filter: none; transform: scale(1); }
+}
+
+/* Tarjeta 3D más oscura con bordes dorados/carmesí y energía inestable */
+.oracle-card-wrapper {
+  perspective: 1400px;
+}
+
+.oracle-card-3d {
+  transform-style: preserve-3d;
+  transition: transform 0.12s ease-out, box-shadow 0.3s ease;
+  background: linear-gradient(155deg, rgba(10, 5, 20, 0.94) 0%, rgba(4, 2, 9, 0.97) 100%);
+  border: 1px solid rgba(250, 204, 21, 0.38);
+  box-shadow: 
+    0 24px 70px rgba(0, 0, 0, 0.95),
+    0 0 28px rgba(244, 63, 94, 0.1),
+    0 0 18px rgba(245, 158, 11, 0.09),
+    inset 0 0 32px rgba(0, 0, 0, 0.8);
+  backdrop-filter: blur(14px);
+  animation: power-flicker 11s infinite;
+}
+
+.oracle-card-3d::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(135deg, #fde047, rgba(244, 63, 94, 0.45), #06b6d4, #b45309);
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+.card-glare {
+  background: radial-gradient(circle at var(--glare-x, 50%) var(--glare-y, 50%), rgba(253, 224, 71, 0.15), rgba(244, 63, 94, 0.08) 38%, transparent 65%);
+  pointer-events: none;
+}
+
+.oracle-glow-gold {
+  text-shadow: 0 0 14px rgba(250, 204, 21, 0.55), 0 0 30px rgba(244, 63, 94, 0.22);
+}
+
+.oracle-glow-purple {
+  text-shadow: 0 0 10px rgba(192, 38, 211, 0.7), 0 0 22px rgba(168, 85, 247, 0.4);
+}
+
+.btn-gold-oracle {
+  background: linear-gradient(90deg, #facc15 0%, #eab308 50%, #d97706 100%);
+  color: #06020a;
+  box-shadow: 0 0 24px rgba(250, 204, 21, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  transition: all 0.2s ease;
+}
+
+.btn-gold-oracle:hover:not(:disabled) {
+  box-shadow: 0 0 36px rgba(253, 224, 71, 0.75), 0 0 16px rgba(244, 63, 94, 0.45);
+  transform: translateY(-1px) scale(1.01);
+}
+
+.oracle-box-gold {
+  box-shadow: 0 0 28px rgba(245, 197, 24, 0.12), inset 0 0 20px rgba(244, 63, 94, 0.06);
+}
+
+.oracle-box-dark {
+  box-shadow: 0 24px 65px rgba(0, 0, 0, 0.92), inset 0 0 26px rgba(0, 0, 0, 0.7);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .crt-noise,
+  .vhs-sweep,
+  .glitch-text::before,
+  .glitch-text::after,
+  .oracle-card-3d,
+  .oracle-shockwave,
+  .cyber-cursor-ripple-active {
+    animation: none !important;
+  }
+}
+
+/* Custom Cyberpunk Optical Targeting Cursor (desktop / fine pointer only) */
+.cyber-cursor-active,
+.cyber-cursor-active * {
+  cursor: none !important;
+}
+
+@keyframes cyber-ripple-burst {
+  0% {
+    transform: translate(-50%, -50%) scale(0.35);
+    opacity: 0.92;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(1.95);
+    opacity: 0;
+  }
+}
+
+.cyber-cursor-ripple-active {
+  animation: cyber-ripple-burst 0.36s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Custom scrollbar for terminal feel */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #030206;
+}
+::-webkit-scrollbar-thumb {
+  background: #3b1d5e;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #f5c518;
+}

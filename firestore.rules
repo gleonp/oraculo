@@ -1,0 +1,91 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidSessionId(id) {
+      return id is string && id.size() >= 8 && id.size() <= 40 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function isValidConsultation(data, sessionId) {
+      return data.keys().hasAll([
+        'sessionId',
+        'name',
+        'question',
+        'cruelty',
+        'headline',
+        'verdict',
+        'shortSummary',
+        'regCode',
+        'timestampDisplay',
+        'createdAtMs'
+      ]) &&
+      data.keys().hasOnly([
+        'sessionId',
+        'name',
+        'question',
+        'cruelty',
+        'headline',
+        'verdict',
+        'shortSummary',
+        'regCode',
+        'timestampDisplay',
+        'createdAtMs'
+      ]) &&
+      data.sessionId is string &&
+      data.sessionId.size() >= 8 &&
+      data.sessionId.size() <= 40 &&
+      data.sessionId == sessionId &&
+      data.name is string &&
+      data.name.size() >= 1 &&
+      data.name.size() <= 80 &&
+      data.question is string &&
+      data.question.size() >= 1 &&
+      data.question.size() <= 250 &&
+      data.cruelty is string &&
+      data.cruelty.size() >= 4 &&
+      data.cruelty.size() <= 12 &&
+      (data.cruelty == 'LEVE' || data.cruelty == 'MORDAZ' || data.cruelty == 'DEVASTADOR') &&
+      data.headline is string &&
+      data.headline.size() >= 1 &&
+      data.headline.size() <= 120 &&
+      data.verdict is string &&
+      data.verdict.size() >= 1 &&
+      data.verdict.size() <= 600 &&
+      data.shortSummary is string &&
+      data.shortSummary.size() >= 1 &&
+      data.shortSummary.size() <= 160 &&
+      data.regCode is string &&
+      data.regCode.size() >= 4 &&
+      data.regCode.size() <= 16 &&
+      data.timestampDisplay is string &&
+      data.timestampDisplay.size() >= 4 &&
+      data.timestampDisplay.size() <= 32 &&
+      data.createdAtMs is number &&
+      data.createdAtMs > 0;
+    }
+
+    match /test/connection {
+      allow get: if true;
+    }
+
+    match /sessions/{sessionId}/consultations/{consultationId} {
+      allow get: if isValidSessionId(sessionId) && isValidId(consultationId);
+      allow list: if isValidSessionId(sessionId) && resource.data.sessionId == sessionId;
+      allow create: if isValidSessionId(sessionId) && isValidId(consultationId) && isValidConsultation(incoming(), sessionId);
+      allow update: if false;
+      allow delete: if isValidSessionId(sessionId) && isValidId(consultationId);
+    }
+  }
+}
