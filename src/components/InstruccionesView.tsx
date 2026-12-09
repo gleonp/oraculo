@@ -14,7 +14,7 @@ export const InstruccionesView: React.FC<InstruccionesModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-[#05020a]/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 overflow-y-auto select-none animate-[fadeIn_200ms_ease-out]"
+      className="fixed inset-0 z-50 bg-[#05020a]/88 backdrop-blur-[5px] flex items-center justify-center p-3 sm:p-4 overflow-y-auto select-none animate-[fadeIn_200ms_ease-out]"
       onClick={onClose}
     >
       <div

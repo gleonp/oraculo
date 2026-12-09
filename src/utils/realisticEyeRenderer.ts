@@ -70,13 +70,19 @@ export interface RealisticEyeAssets {
   irisTextures: Record<CrueltyLevel, HTMLCanvasElement>;
   veinsCanvas: HTMLCanvasElement;
   lidMetalCanvas: HTMLCanvasElement;
+  cornerGlowCanvas: HTMLCanvasElement;
+  causticTextures: Record<CrueltyLevel, HTMLCanvasElement>;
+  corneaOverlays: Record<CrueltyLevel, HTMLCanvasElement>;
+  caruncleCanvas: HTMLCanvasElement;
+  hingeCanvas: HTMLCanvasElement;
+  socketShadowCanvas: HTMLCanvasElement;
 }
 
 /**
  * Pre-bakes ultra-detailed procedural iris textures (stromal fibers, Fuchs' crypts,
  * contraction furrows, pigment flecks, limbal ring, and subtle Kiroshi-style cyber engravings),
- * a branching scleral capillary network, and a brushed weathered titanium-carbon metal surface
- * for the articulated biomechanical eyelids.
+ * a branching scleral capillary network, a brushed weathered titanium-carbon metal surface,
+ * and static optical shadow/specular overlays so runtime frames avoid shadowBlur & redundant gradients.
  */
 export function createRealisticEyeAssets(): RealisticEyeAssets {
   const irisTextures: Record<CrueltyLevel, HTMLCanvasElement> = {
@@ -84,9 +90,33 @@ export function createRealisticEyeAssets(): RealisticEyeAssets {
     MORDAZ: bakeIrisTexture('MORDAZ', 2029),
     DEVASTADOR: bakeIrisTexture('DEVASTADOR', 3041),
   };
+  const causticTextures: Record<CrueltyLevel, HTMLCanvasElement> = {
+    LEVE: bakeCausticTexture('LEVE'),
+    MORDAZ: bakeCausticTexture('MORDAZ'),
+    DEVASTADOR: bakeCausticTexture('DEVASTADOR'),
+  };
+  const corneaOverlays: Record<CrueltyLevel, HTMLCanvasElement> = {
+    LEVE: bakeCorneaOverlay('LEVE'),
+    MORDAZ: bakeCorneaOverlay('MORDAZ'),
+    DEVASTADOR: bakeCorneaOverlay('DEVASTADOR'),
+  };
   const veinsCanvas = bakeScleraVeinsTexture(7717);
   const lidMetalCanvas = bakeWeatheredTitaniumTexture(9091);
-  return { irisTextures, veinsCanvas, lidMetalCanvas };
+  const cornerGlowCanvas = bakeCornerGlowTexture();
+  const caruncleCanvas = bakeCaruncleTexture();
+  const hingeCanvas = bakeCornerHingeTexture();
+  const socketShadowCanvas = bakeSocketShadowTexture();
+  return {
+    irisTextures,
+    veinsCanvas,
+    lidMetalCanvas,
+    cornerGlowCanvas,
+    causticTextures,
+    corneaOverlays,
+    caruncleCanvas,
+    hingeCanvas,
+    socketShadowCanvas,
+  };
 }
 
 function bakeWeatheredTitaniumTexture(seed: number): HTMLCanvasElement {
@@ -152,6 +182,214 @@ function bakeWeatheredTitaniumTexture(seed: number): HTMLCanvasElement {
     ctx.lineTo(x + Math.cos(ang) * len, y + Math.sin(ang) * len);
     ctx.stroke();
   }
+
+  return canvas;
+}
+
+function bakeCornerGlowTexture(): HTMLCanvasElement {
+  const canvas = document.createElement('canvas');
+  canvas.width = 600;
+  canvas.height = 600;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return canvas;
+
+  const leftCornerGlow = ctx.createRadialGradient(92, 300, 4, 98, 300, 92);
+  leftCornerGlow.addColorStop(0, 'rgba(136, 19, 55, 0.72)');
+  leftCornerGlow.addColorStop(0.55, 'rgba(76, 15, 38, 0.34)');
+  leftCornerGlow.addColorStop(1, 'transparent');
+  ctx.fillStyle = leftCornerGlow;
+  ctx.fillRect(60, 180, 160, 240);
+
+  const rightCornerGlow = ctx.createRadialGradient(508, 300, 4, 502, 300, 92);
+  rightCornerGlow.addColorStop(0, 'rgba(112, 22, 52, 0.65)');
+  rightCornerGlow.addColorStop(0.55, 'rgba(62, 14, 34, 0.3)');
+  rightCornerGlow.addColorStop(1, 'transparent');
+  ctx.fillStyle = rightCornerGlow;
+  ctx.fillRect(380, 180, 160, 240);
+
+  return canvas;
+}
+
+function bakeCausticTexture(level: CrueltyLevel): HTMLCanvasElement {
+  const irisRadius = 112;
+  const size = 224;
+  const c = size / 2;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return canvas;
+
+  const pal = EYE_PALETTES[level];
+  const causticGrad = ctx.createRadialGradient(
+    c - irisRadius * 0.36,
+    c + irisRadius * 0.38,
+    irisRadius * 0.06,
+    c - irisRadius * 0.28,
+    c + irisRadius * 0.28,
+    irisRadius * 0.76
+  );
+  causticGrad.addColorStop(0, pal.causticColor);
+  causticGrad.addColorStop(0.55, 'rgba(255, 220, 175, 0.12)');
+  causticGrad.addColorStop(1, 'transparent');
+  ctx.fillStyle = causticGrad;
+  ctx.beginPath();
+  ctx.arc(c, c, irisRadius * 0.94, 0, Math.PI * 2);
+  ctx.fill();
+
+  return canvas;
+}
+
+function bakeCorneaOverlay(level: CrueltyLevel): HTMLCanvasElement {
+  const irisRadius = 112;
+  const size = 240;
+  const c = size / 2;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return canvas;
+
+  const pal = EYE_PALETTES[level];
+
+  const domeSheen = ctx.createRadialGradient(
+    c + 26,
+    c - 30,
+    4,
+    c,
+    c,
+    irisRadius * 0.95
+  );
+  domeSheen.addColorStop(0, 'rgba(255, 255, 255, 0.18)');
+  domeSheen.addColorStop(0.32, 'rgba(220, 235, 255, 0.04)');
+  domeSheen.addColorStop(1, 'transparent');
+  ctx.fillStyle = domeSheen;
+  ctx.beginPath();
+  ctx.arc(c, c, irisRadius * 0.96, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.save();
+  ctx.translate(c + 34, c - 34);
+  ctx.rotate(0.55);
+
+  ctx.fillStyle = 'rgba(255, 252, 240, 0.28)';
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 24, 15, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+  ctx.beginPath();
+  ctx.moveTo(-15, -7);
+  ctx.quadraticCurveTo(0, -11, 15, -5);
+  ctx.quadraticCurveTo(18, 2, 11, 8);
+  ctx.quadraticCurveTo(-2, 5, -13, 6);
+  ctx.quadraticCurveTo(-18, 0, -15, -7);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.strokeStyle = 'rgba(15, 10, 24, 0.35)';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(-2, -10);
+  ctx.lineTo(-1, 8);
+  ctx.stroke();
+  ctx.restore();
+
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+  ctx.beginPath();
+  ctx.ellipse(c + 54, c - 12, 4.5, 3, 0.8, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = pal.cyberAccent;
+  ctx.globalAlpha = 0.32;
+  ctx.beginPath();
+  ctx.ellipse(c - 46, c + 42, 9, 3.2, 0.72, 0, Math.PI * 2);
+  ctx.fill();
+
+  return canvas;
+}
+
+function bakeCaruncleTexture(): HTMLCanvasElement {
+  const canvas = document.createElement('canvas');
+  canvas.width = 80;
+  canvas.height = 60;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return canvas;
+
+  // Origin corresponds to (60, 270) in 600x600 space
+  const caruncleGrad = ctx.createRadialGradient(30, 30, 2, 35, 30, 30);
+  caruncleGrad.addColorStop(0, '#4f1526');
+  caruncleGrad.addColorStop(0.55, '#220812');
+  caruncleGrad.addColorStop(1, 'transparent');
+  ctx.fillStyle = caruncleGrad;
+  ctx.beginPath();
+  ctx.ellipse(36, 30, 28, 18, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = 'rgba(255, 225, 235, 0.5)';
+  ctx.beginPath();
+  ctx.ellipse(42, 27, 4.2, 1.6, -0.25, 0, Math.PI * 2);
+  ctx.fill();
+
+  return canvas;
+}
+
+function bakeCornerHingeTexture(): HTMLCanvasElement {
+  const size = 36;
+  const c = size / 2;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return canvas;
+
+  ctx.fillStyle = '#09060e';
+  ctx.beginPath();
+  ctx.arc(c, c, 14, 0, Math.PI * 2);
+  ctx.fill();
+
+  const hingeGrad = ctx.createLinearGradient(c - 10, c - 10, c + 10, c + 10);
+  hingeGrad.addColorStop(0, '#4c405c');
+  hingeGrad.addColorStop(0.5, '#191324');
+  hingeGrad.addColorStop(1, '#08050d');
+  ctx.fillStyle = hingeGrad;
+  ctx.beginPath();
+  ctx.arc(c, c, 10.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#050209';
+  ctx.beginPath();
+  ctx.arc(c, c, 4.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = 'rgba(215, 208, 232, 0.35)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.arc(c, c, 7.5, -Math.PI * 0.6, Math.PI * 0.25);
+  ctx.stroke();
+
+  return canvas;
+}
+
+function bakeSocketShadowTexture(): HTMLCanvasElement {
+  const canvas = document.createElement('canvas');
+  canvas.width = 600;
+  canvas.height = 600;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return canvas;
+
+  ctx.beginPath();
+  ctx.moveTo(74, 300);
+  ctx.quadraticCurveTo(300, 124, 526, 300);
+  ctx.quadraticCurveTo(300, 476, 74, 300);
+  ctx.closePath();
+  ctx.clip();
+
+  ctx.strokeStyle = 'rgba(2, 1, 6, 0.9)';
+  ctx.lineWidth = 16;
+  ctx.shadowColor = '#020105';
+  ctx.shadowBlur = 16;
+  ctx.stroke();
 
   return canvas;
 }
@@ -592,20 +830,8 @@ export function renderRealisticEyeFrame(params: RenderRealisticEyeParams): void 
   ctx.fillStyle = scleraGrad;
   ctx.fillRect(60, 120, 480, 360);
 
-  // Subtle reddish bruised subsurface tint in the inner & outer orbital corners
-  const leftCornerGlow = ctx.createRadialGradient(92, 300, 4, 98, 300, 92);
-  leftCornerGlow.addColorStop(0, 'rgba(136, 19, 55, 0.72)');
-  leftCornerGlow.addColorStop(0.55, 'rgba(76, 15, 38, 0.34)');
-  leftCornerGlow.addColorStop(1, 'transparent');
-  ctx.fillStyle = leftCornerGlow;
-  ctx.fillRect(60, 180, 160, 240);
-
-  const rightCornerGlow = ctx.createRadialGradient(508, 300, 4, 502, 300, 92);
-  rightCornerGlow.addColorStop(0, 'rgba(112, 22, 52, 0.65)');
-  rightCornerGlow.addColorStop(0.55, 'rgba(62, 14, 34, 0.3)');
-  rightCornerGlow.addColorStop(1, 'transparent');
-  ctx.fillStyle = rightCornerGlow;
-  ctx.fillRect(380, 180, 160, 240);
+  // Subtle reddish bruised subsurface tint in the inner & outer orbital corners (pre-baked)
+  ctx.drawImage(assets.cornerGlowCanvas, 0, 0);
 
   // -------------------------------------------------------------------------
   // 2. ORGANIC BRANCHING SCLERA CAPILLARIES (Moving with the globe surface)
@@ -688,26 +914,11 @@ export function renderRealisticEyeFrame(params: RenderRealisticEyeParams): void 
   ctx.restore();
 
   // -------------------------------------------------------------------------
-  // 5. REFRACTED CAUSTIC CRESCENT ON OPPOSITE IRIS WALL (Key photorealism cue!)
-  // Light entering upper-right illuminates the lower-left concave iris stroma.
+  // 5. REFRACTED CAUSTIC CRESCENT ON OPPOSITE IRIS WALL (Pre-baked)
   // -------------------------------------------------------------------------
   ctx.save();
   ctx.globalCompositeOperation = 'screen';
-  const causticGrad = ctx.createRadialGradient(
-    -irisRadius * 0.36,
-    irisRadius * 0.38,
-    irisRadius * 0.06,
-    -irisRadius * 0.28,
-    irisRadius * 0.28,
-    irisRadius * 0.76
-  );
-  causticGrad.addColorStop(0, pal.causticColor);
-  causticGrad.addColorStop(0.55, 'rgba(255, 220, 175, 0.12)');
-  causticGrad.addColorStop(1, 'transparent');
-  ctx.fillStyle = causticGrad;
-  ctx.beginPath();
-  ctx.arc(0, 0, irisRadius * 0.94, 0, Math.PI * 2);
-  ctx.fill();
+  ctx.drawImage(assets.causticTextures[cruelty], -irisRadius, -irisRadius);
   ctx.restore();
 
   // -------------------------------------------------------------------------
@@ -811,73 +1022,11 @@ export function renderRealisticEyeFrame(params: RenderRealisticEyeParams): void 
   ctx.restore(); // end foreshortened iris space
 
   // -------------------------------------------------------------------------
-  // 7. CONVEX WET CORNEA SPECULAR REFLECTIONS (Sits proud in front of iris!)
+  // 7. CONVEX WET CORNEA SPECULAR REFLECTIONS (Pre-baked per cruelty theme)
   // -------------------------------------------------------------------------
   const corneaX = irisCx + clampedGx * 7;
   const corneaY = irisCy + clampedGy * 4;
-
-  ctx.save();
-  // Subtle curved glossy cornea rim dome
-  const domeSheen = ctx.createRadialGradient(
-    corneaX + 26,
-    corneaY - 30,
-    4,
-    corneaX,
-    corneaY,
-    irisRadius * 0.95
-  );
-  domeSheen.addColorStop(0, 'rgba(255, 255, 255, 0.18)');
-  domeSheen.addColorStop(0.32, 'rgba(220, 235, 255, 0.04)');
-  domeSheen.addColorStop(1, 'transparent');
-  ctx.fillStyle = domeSheen;
-  ctx.beginPath();
-  ctx.arc(corneaX, corneaY, irisRadius * 0.96, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Primary warped viewport/monitor catchlight (upper-right convex curve)
-  ctx.save();
-  ctx.translate(corneaX + 34, corneaY - 34);
-  ctx.rotate(0.55);
-
-  // Soft outer wet bloom
-  ctx.fillStyle = 'rgba(255, 252, 240, 0.28)';
-  ctx.beginPath();
-  ctx.ellipse(0, 0, 24, 15, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Crisp warped curved window/light-strip reflection
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
-  ctx.beginPath();
-  ctx.moveTo(-15, -7);
-  ctx.quadraticCurveTo(0, -11, 15, -5);
-  ctx.quadraticCurveTo(18, 2, 11, 8);
-  ctx.quadraticCurveTo(-2, 5, -13, 6);
-  ctx.quadraticCurveTo(-18, 0, -15, -7);
-  ctx.closePath();
-  ctx.fill();
-
-  // Subtle dark mullion bar dividing the reflected window light (adds hyper-realism!)
-  ctx.strokeStyle = 'rgba(15, 10, 24, 0.35)';
-  ctx.lineWidth = 1.6;
-  ctx.beginPath();
-  ctx.moveTo(-2, -10);
-  ctx.lineTo(-1, 8);
-  ctx.stroke();
-  ctx.restore();
-
-  // Secondary pinpoint specular highlight
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
-  ctx.beginPath();
-  ctx.ellipse(corneaX + 54, corneaY - 12, 4.5, 3, 0.8, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Subtle opposite cyber-neon counter-glint on the lower-left cornea edge
-  ctx.fillStyle = pal.cyberAccent;
-  ctx.globalAlpha = 0.32;
-  ctx.beginPath();
-  ctx.ellipse(corneaX - 46, corneaY + 42, 9, 3.2, 0.72, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
+  ctx.drawImage(assets.corneaOverlays[cruelty], corneaX - 120, corneaY - 120);
 
   // -------------------------------------------------------------------------
   // 8. WET CARUNCLE (INNER TEAR DUCT) & DYNAMIC EYELID GEOMETRY
@@ -911,20 +1060,8 @@ export function renderRealisticEyeFrame(params: RenderRealisticEyeParams): void 
   const lowerLidControlY =
     openLowerY + (closedMeetingY - openLowerY) * easedBlink;
 
-  // Inner left caruncle / synthetic orbital sensor recess
-  const caruncleGrad = ctx.createRadialGradient(90, 300, 2, 95, 300, 30);
-  caruncleGrad.addColorStop(0, '#4f1526');
-  caruncleGrad.addColorStop(0.55, '#220812');
-  caruncleGrad.addColorStop(1, 'transparent');
-  ctx.fillStyle = caruncleGrad;
-  ctx.beginPath();
-  ctx.ellipse(96, 300, 28, 18, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.fillStyle = 'rgba(255, 225, 235, 0.5)';
-  ctx.beginPath();
-  ctx.ellipse(102, 297, 4.2, 1.6, -0.25, 0, Math.PI * 2);
-  ctx.fill();
+  // Inner left caruncle / synthetic orbital sensor recess (pre-baked)
+  ctx.drawImage(assets.caruncleCanvas, 60, 270);
 
   // -------------------------------------------------------------------------
   // 9. PHYSICALLY ACCURATE CAST SHADOWS FROM UPPER & LOWER EYELIDS ONTO EYEBALL
@@ -1283,33 +1420,7 @@ export function renderRealisticEyeFrame(params: RenderRealisticEyeParams): void 
 
   // === D. MECHANICAL CORNER PIVOT HINGES (Inner & Outer Canthus Actuators) ===
   const drawCornerHinge = (hx: number, dir: 1 | -1) => {
-    ctx.save();
-    // Dark recessed actuator housing
-    ctx.fillStyle = '#09060e';
-    ctx.beginPath();
-    ctx.arc(hx, 300, 14, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Brushed metallic pivot ring
-    const hingeGrad = ctx.createLinearGradient(hx - 10, 290, hx + 10, 310);
-    hingeGrad.addColorStop(0, '#4c405c');
-    hingeGrad.addColorStop(0.5, '#191324');
-    hingeGrad.addColorStop(1, '#08050d');
-    ctx.fillStyle = hingeGrad;
-    ctx.beginPath();
-    ctx.arc(hx, 300, 10.5, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Recessed center axle pin
-    ctx.fillStyle = '#050209';
-    ctx.beginPath();
-    ctx.arc(hx, 300, 4.5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(215, 208, 232, 0.35)';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.arc(hx, 300, 7.5, -Math.PI * 0.6, Math.PI * 0.25);
-    ctx.stroke();
+    ctx.drawImage(assets.hingeCanvas, hx - 18, 282);
 
     // Tiny micro-piston linkage arm extending slightly into lid margin
     ctx.strokeStyle = 'rgba(140, 130, 160, 0.45)';
@@ -1318,21 +1429,13 @@ export function renderRealisticEyeFrame(params: RenderRealisticEyeParams): void 
     ctx.moveTo(hx + dir * 6, 300);
     ctx.lineTo(hx + dir * 16, 300 - 4 * (1 - easedBlink));
     ctx.stroke();
-    ctx.restore();
   };
 
   drawCornerHinge(79, 1);
   drawCornerHinge(521, -1);
 
-  // Subtle deep orbital socket shadow framing the entire chamber perimeter
-  ctx.save();
-  traceEyeAperture();
-  ctx.strokeStyle = 'rgba(2, 1, 6, 0.9)';
-  ctx.lineWidth = 16;
-  ctx.shadowColor = '#020105';
-  ctx.shadowBlur = 16;
-  ctx.stroke();
-  ctx.restore();
+  // Pre-baked deep orbital socket shadow framing the entire chamber perimeter
+  ctx.drawImage(assets.socketShadowCanvas, 0, 0);
 
   // Brief pulse optical flash inside socket when oracle triggers
   if (pulseFlash > 0.01) {

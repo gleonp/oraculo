@@ -30,7 +30,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-[#05020a]/80 backdrop-blur-md flex items-center justify-center p-4 select-none"
+      className="fixed inset-0 z-50 bg-[#05020a]/84 backdrop-blur-[5px] flex items-center justify-center p-4 select-none"
       onClick={onClose}
     >
       <div

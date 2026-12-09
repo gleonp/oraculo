@@ -161,6 +161,31 @@ export const BiomechanicalEyeScene: React.FC<BiomechanicalEyeSceneProps> = ({
     eyeCtx.setTransform(eyeDpr, 0, 0, eyeDpr, 0, 0);
     const eyeAssets = createRealisticEyeAssets();
 
+    // Offscreen static canvas for right-side circuits & pre-baked pulse sprites per cruelty theme
+    const staticBgCanvas = document.createElement('canvas');
+    const staticBgCtx = staticBgCanvas.getContext('2d');
+
+    const pulseSprites: Record<CrueltyLevel, HTMLCanvasElement> = {
+      LEVE: document.createElement('canvas'),
+      MORDAZ: document.createElement('canvas'),
+      DEVASTADOR: document.createElement('canvas'),
+    };
+    (Object.keys(THEMES) as CrueltyLevel[]).forEach((lvl) => {
+      const sp = pulseSprites[lvl];
+      sp.width = 40;
+      sp.height = 40;
+      const sctx = sp.getContext('2d');
+      if (!sctx) return;
+      const grad = sctx.createRadialGradient(20, 20, 1, 20, 20, 18);
+      grad.addColorStop(0, '#fde047');
+      grad.addColorStop(0.4, THEMES[lvl].primary);
+      grad.addColorStop(1, 'transparent');
+      sctx.fillStyle = grad;
+      sctx.beginPath();
+      sctx.arc(20, 20, 18, 0, Math.PI * 2);
+      sctx.fill();
+    });
+
     let width = window.innerWidth;
     let height = window.innerHeight;
     let eyeCenter = { x: width * 0.26, y: height * 0.5 };
@@ -321,6 +346,55 @@ export const BiomechanicalEyeScene: React.FC<BiomechanicalEyeSceneProps> = ({
       }
     };
 
+    const bakeStaticBg = () => {
+      if (!staticBgCtx) return;
+      staticBgCanvas.width = width;
+      staticBgCanvas.height = height;
+      staticBgCtx.clearRect(0, 0, width, height);
+      staticBgCtx.save();
+      staticBgCtx.translate(width * 0.68, height * 0.5);
+      staticBgCtx.rotate(0.16);
+      staticBgCtx.translate(-width * 0.68, -height * 0.5);
+
+      const winX = width * 0.51;
+      const winY = height * 0.46;
+      staticBgCtx.strokeStyle = 'rgba(245, 158, 11, 0.25)';
+      staticBgCtx.fillStyle = 'rgba(14, 8, 28, 0.45)';
+      staticBgCtx.lineWidth = 1;
+      staticBgCtx.beginPath();
+      staticBgCtx.rect(winX, winY, 175, 92);
+      staticBgCtx.fill();
+      staticBgCtx.stroke();
+      staticBgCtx.fillStyle = 'rgba(253, 224, 71, 0.18)';
+      staticBgCtx.fillRect(winX + 8, winY + 22, 145, 14);
+
+      circuitTraces.forEach((tr) => {
+        staticBgCtx.strokeStyle = tr.color;
+        staticBgCtx.globalAlpha = tr.alpha;
+        staticBgCtx.lineWidth = 1.3;
+
+        const x1 = tr.x + tr.len1;
+        const y1 = tr.y;
+        const x2 = x1 + tr.len2;
+        const y2 = y1 + tr.len2 * 0.6 * tr.dir;
+        const x3 = x2 + tr.len3;
+        const y3 = y2;
+
+        staticBgCtx.beginPath();
+        staticBgCtx.moveTo(tr.x, tr.y);
+        staticBgCtx.lineTo(x1, y1);
+        staticBgCtx.lineTo(x2, y2);
+        staticBgCtx.lineTo(x3, y3);
+        staticBgCtx.stroke();
+
+        staticBgCtx.fillStyle = tr.color;
+        staticBgCtx.beginPath();
+        staticBgCtx.arc(x3, y3, 2.5, 0, Math.PI * 2);
+        staticBgCtx.fill();
+      });
+      staticBgCtx.restore();
+    };
+
     const resizeCanvases = () => {
       width = window.innerWidth;
       height = window.innerHeight;
@@ -332,6 +406,7 @@ export const BiomechanicalEyeScene: React.FC<BiomechanicalEyeSceneProps> = ({
       initCables();
       initCircuitGlitches();
       initAshParticles();
+      bakeStaticBg();
     };
 
     const spawnWeldingSparks = (
@@ -417,47 +492,12 @@ export const BiomechanicalEyeScene: React.FC<BiomechanicalEyeSceneProps> = ({
     };
 
     const drawRightSideCircuits = (time: number) => {
+      bgCtx.drawImage(staticBgCanvas, 0, 0);
+
       bgCtx.save();
       bgCtx.translate(width * 0.68, height * 0.5);
       bgCtx.rotate(0.16);
       bgCtx.translate(-width * 0.68, -height * 0.5);
-
-      const winX = width * 0.51;
-      const winY = height * 0.46;
-      bgCtx.strokeStyle = 'rgba(245, 158, 11, 0.25)';
-      bgCtx.fillStyle = 'rgba(14, 8, 28, 0.45)';
-      bgCtx.lineWidth = 1;
-      bgCtx.beginPath();
-      bgCtx.rect(winX, winY, 175, 92);
-      bgCtx.fill();
-      bgCtx.stroke();
-      bgCtx.fillStyle = 'rgba(253, 224, 71, 0.18)';
-      bgCtx.fillRect(winX + 8, winY + 22, 145, 14);
-
-      circuitTraces.forEach((tr) => {
-        bgCtx.strokeStyle = tr.color;
-        bgCtx.globalAlpha = tr.alpha;
-        bgCtx.lineWidth = 1.3;
-
-        const x1 = tr.x + tr.len1;
-        const y1 = tr.y;
-        const x2 = x1 + tr.len2;
-        const y2 = y1 + tr.len2 * 0.6 * tr.dir;
-        const x3 = x2 + tr.len3;
-        const y3 = y2;
-
-        bgCtx.beginPath();
-        bgCtx.moveTo(tr.x, tr.y);
-        bgCtx.lineTo(x1, y1);
-        bgCtx.lineTo(x2, y2);
-        bgCtx.lineTo(x3, y3);
-        bgCtx.stroke();
-
-        bgCtx.fillStyle = tr.color;
-        bgCtx.beginPath();
-        bgCtx.arc(x3, y3, 2.5, 0, Math.PI * 2);
-        bgCtx.fill();
-      });
 
       glitchBlocks.forEach((b) => {
         const flicker = Math.sin(time * b.flickerSpeed + b.phase);
@@ -472,9 +512,12 @@ export const BiomechanicalEyeScene: React.FC<BiomechanicalEyeSceneProps> = ({
       bgCtx.restore();
     };
 
-    const drawFloatingCables = (time: number) => {
+    const drawFloatingCables = (time: number, dt: number) => {
       const currentTheme = THEMES[crueltyRef.current];
+      const pulseSprite = pulseSprites[crueltyRef.current];
       const speedMult = currentTheme.cableSpeed * (isQueryingRef.current ? 1.5 : 1);
+
+      bgCtx.save();
 
       cables.forEach((c, idx) => {
         const wave1 = Math.sin(time * c.freq * speedMult + c.phase) * c.amp;
@@ -506,7 +549,6 @@ export const BiomechanicalEyeScene: React.FC<BiomechanicalEyeSceneProps> = ({
           }
         });
 
-        bgCtx.save();
         bgCtx.lineCap = 'round';
 
         // 1. Deep shadow
@@ -532,7 +574,8 @@ export const BiomechanicalEyeScene: React.FC<BiomechanicalEyeSceneProps> = ({
         bgCtx.lineWidth = c.thick;
         bgCtx.stroke();
 
-        // 3. Corrugated biomechanical segments
+        // 3. Corrugated biomechanical segments (butt cap avoids heavy round-cap dash tessellation)
+        bgCtx.lineCap = 'butt';
         bgCtx.beginPath();
         bgCtx.moveTo(p0.x, p0.y);
         bgCtx.bezierCurveTo(p1.x, p1.y, p2.x, p2.y, p3.x, p3.y);
@@ -541,6 +584,7 @@ export const BiomechanicalEyeScene: React.FC<BiomechanicalEyeSceneProps> = ({
         bgCtx.setLineDash([4, 7]);
         bgCtx.stroke();
         bgCtx.setLineDash([]);
+        bgCtx.lineCap = 'round';
 
         // 4. Specular highlight ridge
         bgCtx.beginPath();
@@ -576,33 +620,20 @@ export const BiomechanicalEyeScene: React.FC<BiomechanicalEyeSceneProps> = ({
           }
         }
 
-        // 6. Energy packets travelling along cables
+        // 6. Energy packets travelling along cables (pre-baked sprite)
         if (c.hasPulse) {
-          c.pulsePos = (c.pulsePos + c.pulseSpeed * speedMult) % 1;
+          c.pulsePos = (c.pulsePos + c.pulseSpeed * speedMult * dt) % 1;
           const pulsePt = getCubicBezierPoint(c.pulsePos, p0, p1, p2, p3);
-          const grad = bgCtx.createRadialGradient(
-            pulsePt.x,
-            pulsePt.y,
-            1,
-            pulsePt.x,
-            pulsePt.y,
-            18
-          );
-          grad.addColorStop(0, '#fde047');
-          grad.addColorStop(0.4, currentTheme.primary);
-          grad.addColorStop(1, 'transparent');
-
-          bgCtx.fillStyle = grad;
-          bgCtx.beginPath();
-          bgCtx.arc(pulsePt.x, pulsePt.y, 18, 0, Math.PI * 2);
-          bgCtx.fill();
+          bgCtx.drawImage(pulseSprite, pulsePt.x - 20, pulsePt.y - 20);
         }
-
-        bgCtx.restore();
       });
+
+      bgCtx.restore();
     };
 
-    const updateEyeTracking = (time: number) => {
+    let wasTwitching = false;
+
+    const updateEyeTracking = (time: number, dt: number) => {
       const currentTheme = THEMES[crueltyRef.current];
       const dx = mouse.x - eyeCenter.x;
       const dy = mouse.y - eyeCenter.y;
@@ -625,38 +656,40 @@ export const BiomechanicalEyeScene: React.FC<BiomechanicalEyeSceneProps> = ({
       const targetGazeX = Math.cos(angle) * factor + eyeState.saccadeX;
       const targetGazeY = Math.sin(angle) * factor + eyeState.saccadeY;
 
-      eyeState.gazeX += (targetGazeX - eyeState.gazeX) * 0.12;
-      eyeState.gazeY += (targetGazeY - eyeState.gazeY) * 0.12;
+      const gazeAlpha = 1 - Math.pow(1 - 0.12, dt);
+      eyeState.gazeX += (targetGazeX - eyeState.gazeX) * gazeAlpha;
+      eyeState.gazeY += (targetGazeY - eyeState.gazeY) * gazeAlpha;
 
       const targetTiltY = ((mouse.x - eyeCenter.x) / width) * 24;
       const targetTiltX = -((mouse.y - eyeCenter.y) / height) * 20;
 
-      eyeState.tiltX += (targetTiltX - eyeState.tiltX) * 0.08;
-      eyeState.tiltY += (targetTiltY - eyeState.tiltY) * 0.08;
+      const tiltAlpha = 1 - Math.pow(1 - 0.08, dt);
+      eyeState.tiltX += (targetTiltX - eyeState.tiltX) * tiltAlpha;
+      eyeState.tiltY += (targetTiltY - eyeState.tiltY) * tiltAlpha;
 
-      mouse.speed *= 0.9;
+      mouse.speed *= Math.pow(0.9, dt);
       const speedDilate = Math.min(mouse.speed * 0.004, 0.26);
       const queryShrink = isQueryingRef.current ? -0.18 : 0;
       const targetScale = Math.max(
         0.42,
         currentTheme.pupilBase + speedDilate + queryShrink
       );
-      eyeState.pupilScale += (targetScale - eyeState.pupilScale) * 0.12;
+      eyeState.pupilScale += (targetScale - eyeState.pupilScale) * gazeAlpha;
 
       // Smooth organic-mechanical blink physics (fast close, brief hold, smooth reopen)
       if (eyeState.blinkPhase === 1) {
-        eyeState.blinkAmount = Math.min(1, eyeState.blinkAmount + 0.23);
+        eyeState.blinkAmount = Math.min(1, eyeState.blinkAmount + 0.23 * dt);
         if (eyeState.blinkAmount >= 1) {
           eyeState.blinkPhase = 2;
           eyeState.blinkTimer = 3;
         }
       } else if (eyeState.blinkPhase === 2) {
-        eyeState.blinkTimer -= 1;
+        eyeState.blinkTimer -= dt;
         if (eyeState.blinkTimer <= 0) {
           eyeState.blinkPhase = 3;
         }
       } else if (eyeState.blinkPhase === 3) {
-        eyeState.blinkAmount = Math.max(0, eyeState.blinkAmount - 0.13);
+        eyeState.blinkAmount = Math.max(0, eyeState.blinkAmount - 0.13 * dt);
         if (eyeState.blinkAmount <= 0) {
           eyeState.blinkPhase = 0;
           if (eyeState.pendingDoubleBlink) {
@@ -667,7 +700,7 @@ export const BiomechanicalEyeScene: React.FC<BiomechanicalEyeSceneProps> = ({
       }
 
       if (eyeState.pulseFlash > 0.005) {
-        eyeState.pulseFlash *= 0.88;
+        eyeState.pulseFlash *= Math.pow(0.88, dt);
       } else {
         eyeState.pulseFlash = 0;
       }
@@ -684,9 +717,13 @@ export const BiomechanicalEyeScene: React.FC<BiomechanicalEyeSceneProps> = ({
         )}deg) rotateY(${eyeState.tiltY.toFixed(2)}deg) translate3d(${(
           jitterX * 0.45
         ).toFixed(1)}px, ${(jitterY * 0.35).toFixed(1)}px, 0)`;
-        eyeMonolithRef.current.style.filter = isTwitching
-          ? 'drop-shadow(-5px 0 0 rgba(6,182,212,0.75)) drop-shadow(5px 0 0 rgba(244,63,94,0.85)) contrast(1.28)'
-          : 'drop-shadow(0 0 32px rgba(159, 18, 57, 0.32)) drop-shadow(0 0 85px rgba(0, 0, 0, 0.98))';
+
+        if (isTwitching !== wasTwitching) {
+          wasTwitching = isTwitching;
+          eyeMonolithRef.current.style.filter = isTwitching
+            ? 'drop-shadow(-5px 0 0 rgba(6,182,212,0.75)) drop-shadow(5px 0 0 rgba(244,63,94,0.85)) contrast(1.28)'
+            : '';
+        }
       }
 
       // Render photorealistic 3D eyeball frame in exact sync with monolith tilt & glitches
@@ -705,7 +742,7 @@ export const BiomechanicalEyeScene: React.FC<BiomechanicalEyeSceneProps> = ({
       });
     };
 
-    const updateAndDrawSparks = () => {
+    const updateAndDrawSparks = (dt: number) => {
       const currentTheme = THEMES[crueltyRef.current];
       const sparkMult =
         currentTheme.sparkRate * (isQueryingRef.current ? 1.8 : 1);
@@ -734,7 +771,7 @@ export const BiomechanicalEyeScene: React.FC<BiomechanicalEyeSceneProps> = ({
       ];
 
       emitterNodes.forEach((node, idx) => {
-        const chance = (idx === 1 || idx === 2 ? 0.34 : 0.16) * sparkMult;
+        const chance = (idx === 1 || idx === 2 ? 0.34 : 0.16) * sparkMult * dt;
         if (Math.random() < chance) {
           const burstCount = Math.random() < 0.15 ? 8 : 2;
           spawnWeldingSparks(
@@ -747,7 +784,7 @@ export const BiomechanicalEyeScene: React.FC<BiomechanicalEyeSceneProps> = ({
         }
       });
 
-      if (Math.random() < 0.06 * sparkMult) {
+      if (Math.random() < 0.06 * sparkMult * dt) {
         const n1 =
           emitterNodes[Math.floor(Math.random() * emitterNodes.length)];
         spawnElectricArc(
@@ -759,8 +796,8 @@ export const BiomechanicalEyeScene: React.FC<BiomechanicalEyeSceneProps> = ({
       }
 
       ashParticles.forEach((p) => {
-        p.x += p.vx;
-        p.y += p.vy;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
         if (p.y < -10) p.y = height + 10;
         if (p.x > width + 10) p.x = -10;
 
@@ -774,16 +811,17 @@ export const BiomechanicalEyeScene: React.FC<BiomechanicalEyeSceneProps> = ({
       fxCtx.save();
       fxCtx.globalCompositeOperation = 'lighter';
 
+      const dragStep = Math.pow(0.975, dt);
       for (let i = sparks.length - 1; i >= 0; i--) {
         const s = sparks[i];
         s.prevX = s.x;
         s.prevY = s.y;
 
-        s.vx *= s.drag;
-        s.vy = s.vy * s.drag + s.gravity;
-        s.x += s.vx;
-        s.y += s.vy;
-        s.life -= s.decay;
+        s.vx *= dragStep;
+        s.vy = s.vy * dragStep + s.gravity * dt;
+        s.x += s.vx * dt;
+        s.y += s.vy * dt;
+        s.life -= s.decay * dt;
 
         if (s.life <= 0 || s.y > height + 40) {
           sparks.splice(i, 1);
@@ -816,25 +854,27 @@ export const BiomechanicalEyeScene: React.FC<BiomechanicalEyeSceneProps> = ({
 
       for (let i = electricArcs.length - 1; i >= 0; i--) {
         const arc = electricArcs[i];
-        arc.life -= 0.12;
+        arc.life -= 0.12 * dt;
         if (arc.life <= 0) {
           electricArcs.splice(i, 1);
           continue;
         }
-
-        fxCtx.strokeStyle = arc.color;
-        fxCtx.lineWidth = 2 * arc.life;
-        fxCtx.shadowColor = arc.color;
-        fxCtx.shadowBlur = 12;
-        fxCtx.globalAlpha = arc.life;
 
         fxCtx.beginPath();
         arc.points.forEach((pt, idx) => {
           if (idx === 0) fxCtx.moveTo(pt.x, pt.y);
           else fxCtx.lineTo(pt.x, pt.y);
         });
+
+        // Two-pass glow (wide translucent halo + crisp core) instead of shadowBlur
+        fxCtx.strokeStyle = arc.color;
+        fxCtx.lineWidth = 6 * arc.life;
+        fxCtx.globalAlpha = arc.life * 0.28;
         fxCtx.stroke();
-        fxCtx.shadowBlur = 0;
+
+        fxCtx.lineWidth = 2 * arc.life;
+        fxCtx.globalAlpha = arc.life;
+        fxCtx.stroke();
       }
 
       // Analog-horror horizontal RGB signal tear slices & dead-pixel bursts
@@ -871,18 +911,15 @@ export const BiomechanicalEyeScene: React.FC<BiomechanicalEyeSceneProps> = ({
       fxCtx.restore();
     };
 
+    let lastHudX = -1;
+    let lastHudY = -1;
+
     const handleMouseMove = (e: MouseEvent) => {
       mouse.vx = e.clientX - mouse.lastX;
       mouse.vy = e.clientY - mouse.lastY;
       mouse.speed = Math.hypot(mouse.vx, mouse.vy);
       mouse.lastX = mouse.x = e.clientX;
       mouse.lastY = mouse.y = e.clientY;
-
-      if (coordsReadoutRef.current) {
-        coordsReadoutRef.current.textContent = `TRK_XY: ${String(
-          Math.round(mouse.x)
-        ).padStart(4, '0')} / ${String(Math.round(mouse.y)).padStart(4, '0')}`;
-      }
     };
 
     const handleTouchMove = (e: TouchEvent) => {
@@ -930,12 +967,28 @@ export const BiomechanicalEyeScene: React.FC<BiomechanicalEyeSceneProps> = ({
     }, 4200);
 
     let animId: number;
+    let prevTime = 0;
     const animate = (time: number) => {
+      const rawDt = prevTime ? (time - prevTime) / (1000 / 60) : 1;
+      prevTime = time;
+      const dt = Math.min(Math.max(rawDt, 0.1), 3);
+
+      const rx = Math.round(mouse.x);
+      const ry = Math.round(mouse.y);
+      if (coordsReadoutRef.current && (rx !== lastHudX || ry !== lastHudY)) {
+        lastHudX = rx;
+        lastHudY = ry;
+        coordsReadoutRef.current.textContent = `TRK_XY: ${String(rx).padStart(
+          4,
+          '0'
+        )} / ${String(ry).padStart(4, '0')}`;
+      }
+
       bgCtx.clearRect(0, 0, width, height);
       drawRightSideCircuits(time);
-      drawFloatingCables(time);
-      updateEyeTracking(time);
-      updateAndDrawSparks();
+      drawFloatingCables(time, dt);
+      updateEyeTracking(time, dt);
+      updateAndDrawSparks(dt);
       animId = requestAnimationFrame(animate);
     };
 
@@ -1142,12 +1195,11 @@ export const BiomechanicalEyeScene: React.FC<BiomechanicalEyeSceneProps> = ({
           ref={eyeMonolithRef}
           className="eye-monolith-3d relative w-full h-full flex items-center justify-center"
         >
-          {/* Resplandor abisal detrás del diamante */}
+          {/* Resplandor abisal detrás del diamante (contenido en inset-12, sin filter: blur en runtime) */}
           <div
-            className="absolute inset-12 rounded-full transition-all duration-500"
+            className="absolute inset-12 rounded-full transition-all duration-500 pointer-events-none"
             style={{
               background: currentTheme.glowStyle,
-              filter: 'blur(25px)',
             }}
           />
 
@@ -1157,22 +1209,6 @@ export const BiomechanicalEyeScene: React.FC<BiomechanicalEyeSceneProps> = ({
             className="w-full h-full overflow-visible"
           >
             <defs>
-              <filter
-                id="neonGlow"
-                x="-30%"
-                y="-30%"
-                width="160%"
-                height="160%"
-              >
-                <feGaussianBlur stdDeviation="4.5" result="blur1" />
-                <feGaussianBlur stdDeviation="11" result="blur2" />
-                <feMerge>
-                  <feMergeNode in="blur2" />
-                  <feMergeNode in="blur1" />
-                  <feMergeNode in="SourceGraphic" />
-                </feMerge>
-              </filter>
-
               <linearGradient
                 id="weatheredMetal"
                 x1="0%"
@@ -1260,7 +1296,19 @@ export const BiomechanicalEyeScene: React.FC<BiomechanicalEyeSceneProps> = ({
                 <path d="M 562 300 L 465 300 M 505 268 L 535 300 L 505 332" />
               </g>
 
-              <g filter="url(#neonGlow)" fill="none" opacity="0.58">
+              {/* Halo sutil de neón sin bandas gruesas ni feGaussianBlur */}
+              <g fill="none" strokeLinecap="round" strokeLinejoin="round" opacity="0.11">
+                <polygon points="300,26 574,300 300,574 26,300" stroke="url(#goldNeonEdge)" strokeWidth="7" />
+                <polyline points="195,152 300,48 405,152" stroke="#e879f9" strokeWidth="7" />
+                <polyline points="170,185 300,82 430,185" stroke="#fde047" strokeWidth="6" />
+                <polyline points="145,215 300,118 455,215" stroke="#d946ef" strokeWidth="5.5" />
+                <polyline points="120,242 300,152 480,242" stroke="#f59e0b" strokeWidth="5" />
+                <polyline points="195,448 300,552 405,448" stroke="#e879f9" strokeWidth="7" />
+                <polyline points="170,415 300,518 430,415" stroke="#fde047" strokeWidth="6" />
+                <polyline points="145,385 300,482 455,385" stroke="#d946ef" strokeWidth="5.5" />
+                <polyline points="120,358 300,448 480,358" stroke="#f59e0b" strokeWidth="5" />
+              </g>
+              <g fill="none" opacity="0.58">
                 <polygon
                   points="300,26 574,300 300,574 26,300"
                   stroke="url(#goldNeonEdge)"
@@ -1356,19 +1404,6 @@ export const BiomechanicalEyeScene: React.FC<BiomechanicalEyeSceneProps> = ({
                 <stop offset="75%" stopColor={currentTheme.primary} stopOpacity="0.9" />
                 <stop offset="100%" stopColor={currentTheme.accent} stopOpacity="0.55" />
               </linearGradient>
-              <filter
-                id="bezelSoftGlow"
-                x="-25%"
-                y="-25%"
-                width="150%"
-                height="150%"
-              >
-                <feGaussianBlur stdDeviation="3.5" result="blur" />
-                <feMerge>
-                  <feMergeNode in="blur" />
-                  <feMergeNode in="SourceGraphic" />
-                </feMerge>
-              </filter>
             </defs>
 
             {/* Bisel blindado exterior de titanio desgastado rodeando la cámara de párpados */}
@@ -1392,13 +1427,19 @@ export const BiomechanicalEyeScene: React.FC<BiomechanicalEyeSceneProps> = ({
               stroke="#040108"
               strokeWidth="5.5"
             />
-            {/* Costura óptica sutil incrustada en el marco exterior */}
+            {/* Costura óptica sutil incrustada en el marco exterior (halo vectorial sin blur) */}
+            <path
+              d="M 62 300 Q 300 109 538 300 Q 300 491 62 300 Z"
+              fill="none"
+              stroke="url(#orbitalAccentRim)"
+              strokeWidth="6"
+              opacity="0.16"
+            />
             <path
               d="M 62 300 Q 300 109 538 300 Q 300 491 62 300 Z"
               fill="none"
               stroke="url(#orbitalAccentRim)"
               strokeWidth="1.2"
-              filter="url(#bezelSoftGlow)"
               opacity="0.58"
             />
 
@@ -1415,34 +1456,14 @@ export const BiomechanicalEyeScene: React.FC<BiomechanicalEyeSceneProps> = ({
             </g>
 
             {/* Nodos de energía del diamante exterior */}
-            <circle
-              cx="300"
-              cy="26"
-              r="3.8"
-              fill={currentTheme.secondary}
-              filter="url(#bezelSoftGlow)"
-            />
-            <circle
-              cx="300"
-              cy="574"
-              r="3.2"
-              fill={currentTheme.primary}
-              filter="url(#bezelSoftGlow)"
-            />
-            <circle
-              cx="26"
-              cy="300"
-              r="3.2"
-              fill={currentTheme.accent}
-              filter="url(#bezelSoftGlow)"
-            />
-            <circle
-              cx="574"
-              cy="300"
-              r="3.8"
-              fill={currentTheme.secondary}
-              filter="url(#bezelSoftGlow)"
-            />
+            <circle cx="300" cy="26" r="9" fill={currentTheme.secondary} opacity="0.22" />
+            <circle cx="300" cy="26" r="3.8" fill={currentTheme.secondary} />
+            <circle cx="300" cy="574" r="8" fill={currentTheme.primary} opacity="0.22" />
+            <circle cx="300" cy="574" r="3.2" fill={currentTheme.primary} />
+            <circle cx="26" cy="300" r="8" fill={currentTheme.accent} opacity="0.22" />
+            <circle cx="26" cy="300" r="3.2" fill={currentTheme.accent} />
+            <circle cx="574" cy="300" r="9" fill={currentTheme.secondary} opacity="0.22" />
+            <circle cx="574" cy="300" r="3.8" fill={currentTheme.secondary} />
           </svg>
 
           {/* Etiquetas HUD flotantes discretas debajo del Ojo */}

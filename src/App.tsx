@@ -24,7 +24,6 @@ import { RespuestaView } from './components/RespuestaView';
 import { InstruccionesView } from './components/InstruccionesView';
 import { HistorialView } from './components/HistorialView';
 import { CommandPaletteModal } from './components/CommandPaletteModal';
-import { CyberCursor } from './components/CyberCursor';
 import { ErrorBoundary } from './components/ErrorBoundary';
 
 export interface QuotaStatus {
@@ -477,9 +476,6 @@ export default function App() {
           cruelty={cruelty}
           pulseTriggerCount={pulseTriggerCount}
         />
-
-        {/* Custom Cyberpunk Optical Targeting Reticle Cursor */}
-        <CyberCursor cruelty={cruelty} isQuerying={isQuerying} />
 
         {/* Top Cyberpunk HUD Navigation Bar */}
         <TopHudNavbar

@@ -74,6 +74,7 @@
   pointer-events: none;
   z-index: 40;
   opacity: 0.55;
+  transform: translateZ(0);
 }
 
 /* Grano analógico sutil de cámara de vigilancia / VHS */
@@ -81,6 +82,7 @@
   background-image: radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 0);
   background-size: 3px 3px;
   opacity: 0.22;
+  will-change: transform;
   animation: noise-shift 0.28s steps(3) infinite;
 }
 
@@ -102,6 +104,7 @@
     transparent 100%
   );
   height: 110px;
+  will-change: transform, opacity;
   animation: vhs-track 9s linear infinite;
 }
 
@@ -211,8 +214,7 @@
 
 .eye-monolith-3d {
   transform-style: preserve-3d;
-  will-change: transform, filter;
-  filter: drop-shadow(0 0 32px rgba(159, 18, 57, 0.35)) drop-shadow(0 0 85px rgba(0, 0, 0, 0.98));
+  will-change: transform;
 }
 
 /* Animaciones de anillos internos del ojo */
@@ -258,15 +260,14 @@
 
 .oracle-card-3d {
   transform-style: preserve-3d;
-  transition: transform 0.12s ease-out, box-shadow 0.3s ease;
-  background: linear-gradient(155deg, rgba(10, 5, 20, 0.94) 0%, rgba(4, 2, 9, 0.97) 100%);
+  will-change: transform;
+  background: linear-gradient(155deg, rgba(10, 5, 20, 0.96) 0%, rgba(4, 2, 9, 0.98) 100%);
   border: 1px solid rgba(250, 204, 21, 0.38);
   box-shadow: 
     0 24px 70px rgba(0, 0, 0, 0.95),
     0 0 28px rgba(244, 63, 94, 0.1),
     0 0 18px rgba(245, 158, 11, 0.09),
     inset 0 0 32px rgba(0, 0, 0, 0.8);
-  backdrop-filter: blur(14px);
   animation: power-flicker 11s infinite;
 }
 
@@ -322,31 +323,9 @@
   .glitch-text::before,
   .glitch-text::after,
   .oracle-card-3d,
-  .oracle-shockwave,
-  .cyber-cursor-ripple-active {
+  .oracle-shockwave {
     animation: none !important;
   }
-}
-
-/* Custom Cyberpunk Optical Targeting Cursor (desktop / fine pointer only) */
-.cyber-cursor-active,
-.cyber-cursor-active * {
-  cursor: none !important;
-}
-
-@keyframes cyber-ripple-burst {
-  0% {
-    transform: translate(-50%, -50%) scale(0.35);
-    opacity: 0.92;
-  }
-  100% {
-    transform: translate(-50%, -50%) scale(1.95);
-    opacity: 0;
-  }
-}
-
-.cyber-cursor-ripple-active {
-  animation: cyber-ripple-burst 0.36s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 /* Custom scrollbar for terminal feel */

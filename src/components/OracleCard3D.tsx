@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useRef } from 'react';
 
 interface OracleCard3DProps {
   children: React.ReactNode;
@@ -10,10 +10,7 @@ export const OracleCard3D: React.FC<OracleCard3DProps> = ({
   className = '',
 }) => {
   const cardRef = useRef<HTMLDivElement | null>(null);
-  const [transformStyle, setTransformStyle] = useState<string>(
-    'rotate3d(0, 0, 0, 0deg) translateZ(0px)'
-  );
-  const [glarePos, setGlarePos] = useState({ x: 50, y: 50, opacity: 0 });
+  const glareRef = useRef<HTMLDivElement | null>(null);
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     // Only apply 3D tilt on desktop / fine pointer devices so touch scrolling & tapping on mobile stays rock-solid
@@ -30,21 +27,32 @@ export const OracleCard3D: React.FC<OracleCard3DProps> = ({
     const rx = -normY;
     const ry = normX;
 
-    setTransformStyle(
-      `rotate3d(${rx.toFixed(3)}, ${ry.toFixed(3)}, 0, ${angleDeg.toFixed(
-        2
-      )}deg) translateZ(6px)`
-    );
-    setGlarePos({
-      x: (relX / rect.width) * 100,
-      y: (relY / rect.height) * 100,
-      opacity: 1,
-    });
+    card.style.transition = 'none';
+    card.style.transform = `rotate3d(${rx.toFixed(3)}, ${ry.toFixed(
+      3
+    )}, 0, ${angleDeg.toFixed(2)}deg) translateZ(6px)`;
+
+    if (glareRef.current) {
+      glareRef.current.style.opacity = '1';
+      glareRef.current.style.setProperty(
+        '--glare-x',
+        `${((relX / rect.width) * 100).toFixed(1)}%`
+      );
+      glareRef.current.style.setProperty(
+        '--glare-y',
+        `${((relY / rect.height) * 100).toFixed(1)}%`
+      );
+    }
   };
 
   const handleMouseLeave = () => {
-    setTransformStyle('rotate3d(0, 0, 0, 0deg) translateZ(0px)');
-    setGlarePos((prev) => ({ ...prev, opacity: 0 }));
+    if (cardRef.current) {
+      cardRef.current.style.transition = 'transform 0.22s ease-out';
+      cardRef.current.style.transform = 'rotate3d(0, 0, 0, 0deg) translateZ(0px)';
+    }
+    if (glareRef.current) {
+      glareRef.current.style.opacity = '0';
+    }
   };
 
   return (
@@ -53,16 +61,17 @@ export const OracleCard3D: React.FC<OracleCard3DProps> = ({
         ref={cardRef}
         onMouseMove={handleMouseMove}
         onMouseLeave={handleMouseLeave}
-        style={{ transform: transformStyle }}
+        style={{ transform: 'rotate3d(0, 0, 0, 0deg) translateZ(0px)' }}
         className={`oracle-card-3d relative overflow-hidden w-full ${className}`}
       >
         <div
+          ref={glareRef}
           className="card-glare absolute inset-0 transition-opacity duration-300 z-20"
           style={
             {
-              opacity: glarePos.opacity,
-              '--glare-x': `${glarePos.x}%`,
-              '--glare-y': `${glarePos.y}%`,
+              opacity: 0,
+              '--glare-x': '50%',
+              '--glare-y': '50%',
             } as React.CSSProperties
           }
         />

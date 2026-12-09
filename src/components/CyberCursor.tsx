@@ -75,6 +75,9 @@ export const CyberCursor: React.FC<CyberCursorProps> = ({
     const ringPos = { x: -100, y: -100 };
     let ringAngle = 0;
     let rafId = 0;
+    let prevTime = 0;
+    let wasGlitching = false;
+    let lastTarget: EventTarget | null = null;
 
     const detectMode = (target: EventTarget | null): CursorMode => {
       const el = target as HTMLElement | null;
@@ -111,10 +114,13 @@ export const CyberCursor: React.FC<CyberCursorProps> = ({
         coreRef.current.style.transform = `translate3d(${pos.x}px, ${pos.y}px, 0)`;
       }
 
-      const nextMode = detectMode(e.target);
-      if (nextMode !== modeRef.current) {
-        modeRef.current = nextMode;
-        setMode(nextMode);
+      if (e.target !== lastTarget) {
+        lastTarget = e.target;
+        const nextMode = detectMode(e.target);
+        if (nextMode !== modeRef.current) {
+          modeRef.current = nextMode;
+          setMode(nextMode);
+        }
       }
     };
 
@@ -141,17 +147,22 @@ export const CyberCursor: React.FC<CyberCursorProps> = ({
       setIsDown(false);
     };
 
-    const animate = () => {
-      // Responsive optical ring tracking with subtle mechanical weight
-      ringPos.x += (pos.x - ringPos.x) * 0.24;
-      ringPos.y += (pos.y - ringPos.y) * 0.24;
+    const animate = (time: number) => {
+      const rawDt = prevTime ? (time - prevTime) / (1000 / 60) : 1;
+      prevTime = time;
+      const dt = Math.min(Math.max(rawDt, 0.1), 3);
+
+      // Responsive optical ring tracking with subtle mechanical weight (FPS-independent)
+      const followAlpha = 1 - Math.pow(1 - 0.24, dt);
+      ringPos.x += (pos.x - ringPos.x) * followAlpha;
+      ringPos.y += (pos.y - ringPos.y) * followAlpha;
 
       const spinSpeed = isQueryingRef.current
         ? 4.2
         : modeRef.current === 'pointer'
         ? 1.4
         : 0.45;
-      ringAngle = (ringAngle + spinSpeed) % 360;
+      ringAngle = (ringAngle + spinSpeed * dt) % 360;
 
       // Occasional 1-frame analog-horror RGB chromatic glitch on the targeting reticle
       const glitching =
@@ -163,9 +174,14 @@ export const CyberCursor: React.FC<CyberCursorProps> = ({
         ringRef.current.style.transform = `translate3d(${(
           ringPos.x + gx
         ).toFixed(1)}px, ${(ringPos.y + gy).toFixed(1)}px, 0)`;
-        ringRef.current.style.filter = glitching
-          ? 'drop-shadow(-2px 0 0 #06b6d4) drop-shadow(2px 0 0 #f43f5e)'
-          : '';
+
+        if (glitching !== wasGlitching) {
+          wasGlitching = glitching;
+          ringRef.current.style.filter = glitching
+            ? 'drop-shadow(-2px 0 0 #06b6d4) drop-shadow(2px 0 0 #f43f5e)'
+            : '';
+        }
+
         const spinner = ringRef.current.firstElementChild as HTMLElement | null;
         if (spinner && modeRef.current !== 'pointer') {
           spinner.style.transform = `rotate(${ringAngle.toFixed(1)}deg)`;
@@ -228,12 +244,16 @@ export const CyberCursor: React.FC<CyberCursorProps> = ({
                 : `scale(${isDown ? 0.72 : 1})`,
           }}
         >
+          <div
+            className="absolute inset-0 rounded-full pointer-events-none"
+            style={{
+              background: `radial-gradient(circle, ${pal.glow} 0%, transparent 68%)`,
+              opacity: 0.45,
+            }}
+          />
           <svg
             viewBox="0 0 44 44"
             className="w-full h-full overflow-visible"
-            style={{
-              filter: `drop-shadow(0 0 5px ${pal.glow})`,
-            }}
           >
             {mode === 'text' ? (
               /* Subtle side scan brackets when hovering text inputs */
@@ -289,8 +309,12 @@ export const CyberCursor: React.FC<CyberCursorProps> = ({
           <svg
             viewBox="0 0 24 24"
             className="w-full h-full"
-            style={{ filter: 'drop-shadow(0 0 4px rgba(0,0,0,0.95))' }}
           >
+            <g stroke="#040108" strokeWidth="3.2" strokeLinecap="square">
+              <line x1="12" y1="4" x2="12" y2="20" />
+              <line x1="9" y1="4" x2="15" y2="4" />
+              <line x1="9" y1="20" x2="15" y2="20" />
+            </g>
             <g stroke={pal.core} strokeWidth="1.6" strokeLinecap="square">
               <line x1="12" y1="4" x2="12" y2="20" />
               <line x1="9" y1="4" x2="15" y2="4" />
@@ -303,7 +327,6 @@ export const CyberCursor: React.FC<CyberCursorProps> = ({
             className="w-full h-full transition-transform duration-100"
             style={{
               transform: isDown ? 'scale(0.8)' : 'scale(1)',
-              filter: 'drop-shadow(0 0 3px rgba(0,0,0,0.95))',
             }}
           >
             {/* Dark crisp backing crosshair so pointer stays sharp over gold buttons */}
