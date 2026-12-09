@@ -218,9 +218,61 @@ La aplicación quedará disponible en **`http://localhost:3000`**.
 | :--- | :--- |
 | `npm run dev` | Inicia Express + Vite middleware en puerto `3000` (`tsx server.ts`). |
 | `npm run build` | Compila el frontend optimizado en `dist/`. |
-| `npm run start` | Inicia el servidor de producción (`node server.ts`). |
+| `npm run start` | Inicia el servidor de producción (`tsx server.ts`). |
 | `npm run lint` | Verifica tipos de TypeScript sin emitir archivos (`tsc --noEmit`). |
 | `npx eslint firestore.rules` | Audita las reglas de seguridad de Firestore. |
+
+---
+
+## Despliegue en servidor (producción)
+
+La aplicación utiliza un backend **Node.js + Express** (`server.ts`) que sirve tanto los endpoints `/api/*` como los archivos estáticos compilados en `dist/`. Por ello requiere un **servidor o plataforma con soporte para procesos Node.js persistentes** (VPS, Docker, PaaS Node, etc.), no únicamente un hosting estático.
+
+### 1. Requisitos previos
+
+- **Node.js `>= 24.12.0`** (declarado en `engines.node` dentro de `package.json`).
+- **Instancia única**: el cortafuegos anti-virus (`challengeStore`) y las cuotas por IP (`ipUsageMap`, `globalDailyCount`) viven en la RAM del proceso, por lo que debe correr en **1 sola instancia** para evitar desincronización entre peticiones.
+- **Reglas de Firestore**: asegúrate de haber publicado `firestore.rules` en tu proyecto de Firebase Console.
+
+### 2. Variables de entorno y configuración
+
+Configura las siguientes variables de entorno en tu servidor o panel de hosting:
+
+| Variable | Valor / Descripción | Obligatoria |
+| :--- | :--- | :--- |
+| `GEMINI_API_KEY` | Tu clave privada de la API de Gemini. | Sí |
+| `NODE_ENV` | `production` (sirve `dist/` en lugar de Vite dev middleware). | Sí |
+| `PORT` | Puerto HTTP asignado por el servidor (si se omite, usa `3000`). | No |
+
+Además, `src/firebase.ts` importa `firebase-applet-config.json` en tiempo de compilación:
+- Como `firebase-applet-config.json` está en `.gitignore`, si despliegas desde Git debes copiarlo a la raíz del proyecto (o montarlo desde el gestor de archivos secretos de tu hosting) **antes de ejecutar el build**.
+
+### 3. Compilación y arranque
+
+Ejecuta estos comandos en el servidor (o configúralos como *Build* y *Start Command* en tu plataforma):
+
+```bash
+# 1. Instalar dependencias (incluyendo devDependencies necesarias para build y tsx)
+npm install --include=dev
+
+# 2. Compilar el frontend en dist/
+npm run build
+
+# 3. Iniciar el servidor en modo producción
+NODE_ENV=production npm start
+```
+
+> **Nota sobre proxies inversos:** `server.ts` ya incluye `app.set('trust proxy', 1)` para detectar correctamente la IP del cliente detrás de un proxy inverso o balanceador (Nginx, Caddy, Cloud Run o plataformas PaaS).
+
+### 4. Verificación
+
+Una vez iniciado el servicio, comprueba el endpoint de salud:
+
+```text
+GET https://TU_DOMINIO/api/health
+```
+
+Debe responder `200 OK` con `"status": "ONLINE"` y `"geminiReady": true`.
 
 ---
 
