@@ -2,6 +2,8 @@
 
 Aplicación web interactiva de estética **cyberpunk / horror analógico post-apocalíptico** donde los usuarios formulan preguntas existenciales o técnicas y reciben veredictos sarcásticos e inapelables generados por **Gemini (`gemini-3.1-flash-lite`)**, vigilados en tiempo real por un ojo biomecánico interactivo y respaldados por sesiones 100% anónimas en **Firebase Firestore**.
 
+Puedes ver el proyecto desplegado en: https://oraculo-y0hu.onrender.com
+
 ---
 
 ## Características principales
